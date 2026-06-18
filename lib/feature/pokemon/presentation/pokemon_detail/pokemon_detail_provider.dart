@@ -1,24 +1,26 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:peibo_flutter_technical_test/feature/pokemon/data/providers.dart';
-import 'package:peibo_flutter_technical_test/feature/pokemon/data/repository/pokemon_repository_impl.dart';
 import 'package:peibo_flutter_technical_test/feature/pokemon/presentation/pokemon_detail/pokemon_detail_state.dart';
 
-final pokemonDetailProvider = StateNotifierProvider.autoDispose
-    .family<PokemonDetailNotifier, PokemonDetailState, int>((ref, id) {
-      final pokemonRepository = ref.watch(repositoryProvider);
-      return PokemonDetailNotifier(pokemonRepository, id);
-    });
+final pokemonDetailProvider = NotifierProvider.autoDispose
+    .family<PokemonDetailNotifier, PokemonDetailState, int>(
+      PokemonDetailNotifier.new,
+    );
 
-class PokemonDetailNotifier extends StateNotifier<PokemonDetailState> {
-  final PokemonRepositoryImpl pokemonRepository;
+class PokemonDetailNotifier extends Notifier<PokemonDetailState> {
+  PokemonDetailNotifier(this._id);
 
-  PokemonDetailNotifier(this.pokemonRepository, int id)
-    : super(const PokemonDetailState.initial()) {
-    getPokemonDetail(id);
+  final int _id;
+
+  @override
+  PokemonDetailState build() {
+    Future.microtask(() => getPokemonDetail(_id));
+    return const PokemonDetailState.initial();
   }
 
   Future<void> getPokemonDetail(int id) async {
     state = const PokemonDetailState.loading();
+    final pokemonRepository = ref.read(repositoryProvider);
     final pokemon = await pokemonRepository.getPokemon(id: id);
 
     if (pokemon.asFailureOrNull() case final failure?) {
